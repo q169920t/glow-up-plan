@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>養成計畫</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#faf6f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="養成計畫">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#faf6f3; --card:#fff; --ink:#2b2522; --sub:#7a6f69; --line:#ece3dd;
+  --main:#d9735b; --main-d:#b85a44; --soft:#fbe9e3; --ok:#3f9a6e; --ok-soft:#e3f4ea;
+  --warn:#c98a1b; --warn-soft:#fdf3dc; --blue:#4a78b5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  font-size:16px;line-height:1.5}
+a{color:var(--blue)}
+button{font:inherit;color:var(--ink);border:0;background:none;cursor:pointer}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;
+  display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;margin:0}
+.top .sub{font-size:13px;color:var(--sub)}
+.who{display:flex;background:#efe6e0;border-radius:20px;padding:3px}
+.who button{padding:5px 10px;border-radius:16px;font-size:13px;color:var(--sub)}
+.who button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+main{padding:12px 14px 110px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(60,40,30,.06)}
+.card h2{font-size:17px;margin:0 0 8px}
+.card h3{font-size:15px;margin:0 0 6px}
+.muted{color:var(--sub);font-size:14px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;
+  background:var(--main);color:#fff;font-weight:600}
+.btn.big{width:100%;min-height:54px;font-size:18px}
+.btn.ghost{background:var(--soft);color:var(--main-d)}
+.btn.line{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.ok{background:var(--ok)}
+.btn.warn{background:var(--warn)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45}
+.pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;background:var(--soft);color:var(--main-d);font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.stats{display:flex;gap:8px}
+.stat{flex:1;background:var(--card);border-radius:14px;padding:10px 8px;text-align:center;box-shadow:0 1px 3px rgba(60,40,30,.06)}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--sub)}
+.due{background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.bar{height:8px;background:#f1e8e3;border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--main);border-radius:4px;transition:width .3s}
+.bar.ok i{background:var(--ok)}
+.field{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0}
+.field label{font-weight:600}
+.num{width:110px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;text-align:right;background:#fff}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:40px;height:40px;border-radius:10px;background:var(--soft);color:var(--main-d);font-size:20px;font-weight:700}
+.stepper b{min-width:56px;text-align:center}
+.toggle{min-width:74px;min-height:40px;border-radius:10px;background:#f1e8e3;color:var(--sub);font-weight:600}
+.toggle.on{background:var(--ok);color:#fff}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:60px;background:#fff}
+.ex{border-left:4px solid var(--line)}
+.ex.done{border-left-color:var(--ok)}
+.ex .hint{background:#f7f2ee;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}
+.ex .hint.up{background:var(--ok-soft);color:#245c41;font-weight:600}
+.ex .hint.pain{background:#fde8e8;color:#9b2c2c}
+.set{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed var(--line)}
+.set .no{width:42px;font-size:13px;color:var(--sub)}
+.set input{width:78px;padding:9px 8px;border:1px solid var(--line);border-radius:10px;text-align:center;background:#fff}
+.set .u{font-size:13px;color:var(--sub)}
+.set .chk{margin-left:auto;width:48px;height:44px;border-radius:12px;background:#f1e8e3;color:var(--sub);font-size:20px;font-weight:700}
+.set.logged .chk{background:var(--ok);color:#fff}
+.set.logged input{background:var(--ok-soft);border-color:#cde9d9}
+.prev{font-size:13px;color:var(--sub)}
+.warm li{margin:4px 0}
+details summary{font-weight:600;cursor:pointer;padding:4px 0}
+.timer{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 74px);z-index:20;background:var(--ink);color:#fff;
+  border-radius:16px;padding:12px 16px;display:none;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.timer.show{display:flex}
+.timer b{font-size:28px;font-variant-numeric:tabular-nums;min-width:80px}
+.timer.end{background:var(--ok)}
+.timer button{color:#fff;background:rgba(255,255,255,.18);border-radius:10px;padding:8px 12px;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);display:flex;
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:8px 0 10px;font-size:12px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:20px;line-height:1.1}
+nav button.on{color:var(--main-d);font-weight:700}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);background:rgba(43,37,34,.92);color:#fff;
+  padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;max-width:86%;text-align:center}
+.sync{font-size:12px;color:var(--sub)}
+.sync.pending{color:var(--warn)}
+.hist{font-size:14px;border-top:1px solid var(--line);padding:10px 0}
+.hist:first-of-type{border-top:0}
+.loading{text-align:center;color:var(--sub);padding:50px 0}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.setting span{font-size:15px}
+.setting input{width:120px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;text-align:right;background:#fff}
+.center{text-align:center}
+.big-done{font-size:40px;line-height:1}
+.pdots{display:flex;justify-content:center;gap:16px;margin:18px 0 6px}
+.pdot{width:16px;height:16px;border-radius:50%;border:2px solid var(--main)}
+.pdot.on{background:var(--main)}
+.perr{min-height:22px;color:#b3261e;font-size:14px;margin:4px 0}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center;margin-top:6px}
+.pkey{width:72px;height:72px;border-radius:50%;background:#f1e8e3;font-size:26px;font-weight:600;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1 id="title">養成計畫</h1>
+    <div class="sub" id="subtitle">載入中…</div>
+  </div>
+  <div class="who" id="who">
+    <button data-who="user">我</button><button data-who="helper">代記</button>
+  </div>
+</div>
+<main id="main"><div class="loading">載入中…</div></main>
+
+<div class="timer" id="timer">
+  <div class="grow"><div style="font-size:13px;opacity:.8" id="timerLabel">組間休息</div><b id="timerNum">0:00</b></div>
+  <button id="timerAdd">+30 秒</button><button id="timerSkip">結束</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<nav id="nav" style="display:none">
+  <button data-page="today" class="on"><span class="ic">&#9728;&#xFE0E;</span>今日</button>
+  <button data-page="train"><span class="ic">&#9733;&#xFE0E;</span>重訓</button>
+  <button data-page="food"><span class="ic">&#9673;&#xFE0E;</span>飲食</button>
+  <button data-page="progress"><span class="ic">&#9650;&#xFE0E;</span>進度</button>
+  <button data-page="settings"><span class="ic">&#9881;&#xFE0E;</span>設定</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
