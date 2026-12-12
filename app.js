@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.0.0';
+var APP_VER = 'v2.0.2';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -54,12 +54,15 @@ function toast(msg, ms) {
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   return fetch(apiUrl(), {
+    redirect: 'follow',
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ fn: fn, k: K, pin: pin(), args: args })
+  }).catch(function () {
+    throw new Error('NET');
   }).then(function (r) {
     if (!r.ok) throw new Error('網路錯誤（' + r.status + '）');
-    return r.json();
+    return r.json().catch(function () { throw new Error('API 回應不是資料，請確認部署的「誰可以存取」是「所有人」。'); });
   }).then(function (res) {
     if (res.ok) return res.data;
     var msg = res.error || '發生錯誤';
@@ -171,7 +174,7 @@ function renderWho() {
   document.title = el('title').textContent;
   Array.prototype.forEach.call(document.querySelectorAll('#who button'), function (b) {
     var helper = b.getAttribute('data-who') === 'helper';
-    b.textContent = helper ? n.helper + '代記' : n.user;
+    b.textContent = helper ? (S.boot ? n.helper + '代記' : '代記') : n.user;
     b.classList.toggle('on', (helper ? n.helper : n.user) === recorder());
   });
 }
@@ -213,7 +216,7 @@ function boot() {
     if (S.page === 'today' || !cached) render();
   }).catch(function (err) {
     if (/^PIN_/.test((err && err.message) || '')) return;
-    if (!S.boot) el('main').innerHTML = '<div class="card">無法載入：' + esc(err && err.message) + '<br><br><button class="btn" onclick="boot()">重試</button></div>';
+    if (!S.boot) el('main').innerHTML = '<div class="card"><h2>無法載入</h2><p class="muted">' + netHelp(err) + '</p><button class="btn" onclick="boot()">重試</button></div>';
     else toast('目前離線，顯示上次的資料');
   });
 }
@@ -691,6 +694,14 @@ function saveSettings(btn) {
   }).catch(function (err) { btn.disabled = false; btn.textContent = '儲存設定'; toast('儲存失敗：' + (err && err.message)); });
 }
 
+function netHelp(err) {
+  var m = (err && err.message) || '';
+  if (m !== 'NET') return esc(m);
+  if (navigator.onLine === false) return '目前沒有網路，連上網路後再按重試。';
+  return '連不到資料 API。可能原因：<br>1. 部署時「誰可以存取」不是「所有人」<br>2. 連結裡的部署代號不對（請用部署畫面上的網頁應用程式網址產生連結）<br>' +
+    '<a href="' + esc(apiUrl()) + '" target="_blank">按這裡測試 API</a>，正常會看到「API 運作中」。';
+}
+
 // ── 連結與 PIN 畫面 ─────────────────────────────────────
 function showLinkScreen() {
   el('nav').style.display = 'none';
@@ -718,7 +729,8 @@ function showPin() {
     P = { mode: r.hasPin ? 'enter' : 'new', first: '', val: '' };
     renderPin('');
   }).catch(function (err) {
-    el('main').innerHTML = '<div class="card">無法連線：' + esc(err && err.message) + '<br><br><button class="btn" onclick="showPin()">重試</button></div>';
+    el('main').innerHTML = '<div class="card"><h2>無法連線</h2><p class="muted">' + netHelp(err) + '</p><button class="btn" onclick="showPin()">重試</button>' +
+      '<div style="height:10px"></div><button class="btn small line" onclick="LS.removeItem(\'cred_d\');LS.removeItem(\'cred_k\');K=\'\';showLinkScreen()">重新貼上連結</button></div>';
   });
 }
 function renderPin(msg) {
@@ -753,7 +765,7 @@ function pinKey(d) {
     LS.removeItem('pin');
     var m = (err && err.message) || '';
     P.val = '';
-    renderPin(/PIN_WRONG/.test(m) ? 'PIN 不對，請再試一次' : /PIN_LOCKED/.test(m) ? m.replace('PIN_LOCKED:', '') : '無法連線：' + m);
+    renderPin(/PIN_WRONG/.test(m) ? 'PIN 不對，請再試一次' : /PIN_LOCKED/.test(m) ? m.replace('PIN_LOCKED:', '') : m === 'NET' ? '連不到資料 API，請稍後再試' : '無法連線：' + m);
   });
 }
 function changePin(btn) {
