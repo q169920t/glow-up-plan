@@ -25,7 +25,9 @@ html,body{margin:0;background:var(--bg);color:var(--ink);
   font-size:16px;line-height:1.5}
 a{color:var(--blue)}
 button{font:inherit;color:var(--ink);border:0;background:none;cursor:pointer}
-input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
+input,textarea,select{font:inherit;font-size:16px !important;color:var(--ink)}
+/* 防止快速連點被 iPhone 當成「點兩下放大」；兩指放大仍可用 */
+html,body,button,a,input,textarea,select,label,.card,nav{touch-action:manipulation}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;
   display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 .top h1{font-size:18px;margin:0}
@@ -114,7 +116,9 @@ nav button.on{color:var(--main-d);font-weight:700}
 .pdot.on{background:var(--main)}
 .perr{min-height:22px;color:#b3261e;font-size:14px;margin:4px 0}
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center;margin-top:6px}
-.pkey{width:72px;height:72px;border-radius:50%;background:#f1e8e3;font-size:26px;font-weight:600;color:var(--ink)}
+.pad,.pkey{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pkey{width:72px;height:72px;border-radius:50%;background:#f1e8e3;font-size:26px;font-weight:600;color:var(--ink);transition:background .08s}
+.pkey.press{background:#e3d3ca}
 </style>
 </head>
 <body>

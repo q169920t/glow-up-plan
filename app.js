@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.0.2';
+var APP_VER = 'v2.0.3';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -740,15 +740,54 @@ function renderPin(msg) {
   for (var i = 0; i < 4; i++) dots += '<span class="pdot' + (i < P.val.length ? ' on' : '') + '"></span>';
   var keys = '';
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(function (d) {
-    keys += d === '' ? '<span></span>' : '<button class="pkey" onclick="pinKey(\'' + d + '\')">' + d + '</button>';
+    keys += d === '' ? '<span></span>' : '<button type="button" class="pkey" data-k="' + d + '">' + d + '</button>';
   });
   el('main').innerHTML = '<div class="card center"><h2>' + title + '</h2><p class="muted">' + sub + '</p>' +
     '<div class="pdots">' + dots + '</div><p class="perr">' + esc(msg || '') + '</p><div class="pad">' + keys + '</div></div>';
 }
+// 只更新圓點和提示，不重畫按鈕（手指還在按鈕上時重畫，iPhone 容易誤判）
+function updatePinDots(msg) {
+  var ds = document.querySelectorAll('.pdots .pdot');
+  if (!ds.length) { renderPin(msg); return; }
+  for (var i = 0; i < ds.length; i++) ds[i].className = 'pdot' + (i < P.val.length ? ' on' : '');
+  var pe = document.querySelector('.perr');
+  if (pe) pe.textContent = msg || '';
+}
+// PIN 鍵盤：手指一離開就算按一下，並取消瀏覽器預設動作，
+// 這樣快速連點不會被當成「點兩下放大」，也不會漏按。
+var pinTouchKey = null;
+el('main').addEventListener('touchstart', function (e) {
+  var b = e.target.closest && e.target.closest('.pkey');
+  pinTouchKey = b || null;
+  if (b) b.classList.add('press');
+}, { passive: true });
+el('main').addEventListener('touchend', function (e) {
+  var b = pinTouchKey; pinTouchKey = null;
+  if (!b) return;
+  b.classList.remove('press');
+  e.preventDefault();
+  if (e.touches && e.touches.length) return;
+  pinKey(b.getAttribute('data-k'));
+}, { passive: false });
+el('main').addEventListener('touchcancel', function () {
+  if (pinTouchKey) pinTouchKey.classList.remove('press');
+  pinTouchKey = null;
+});
+// 電腦滑鼠或沒有觸控事件時，用一般點擊
+el('main').addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.pkey');
+  if (b) { e.preventDefault(); pinKey(b.getAttribute('data-k')); }
+});
+// iPhone 保險：只在 PIN 畫面擋掉縮放手勢，其他畫面照常可兩指放大
+document.addEventListener('gesturestart', function (e) { if (pinActive) e.preventDefault(); });
+document.addEventListener('dblclick', function (e) {
+  if (e.target.closest && e.target.closest('.pad')) e.preventDefault();
+});
 function pinKey(d) {
-  if (d === '⌫') { P.val = P.val.slice(0, -1); renderPin(''); return; }
+  if (!d) return;
+  if (d === '⌫') { P.val = P.val.slice(0, -1); updatePinDots(''); return; }
   if (P.val.length >= 4) return;
-  P.val += d; renderPin('');
+  P.val += d; updatePinDots('');
   if (P.val.length < 4) return;
   var v = P.val;
   if (P.mode === 'new' && !P.first) { P.first = v; P.val = ''; setTimeout(function () { renderPin(''); }, 150); return; }
