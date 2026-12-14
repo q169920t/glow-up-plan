@@ -119,6 +119,39 @@ nav button.on{color:var(--main-d);font-weight:700}
 .pad,.pkey{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pkey{width:72px;height:72px;border-radius:50%;background:#f1e8e3;font-size:26px;font-weight:600;color:var(--ink);transition:background .08s}
 .pkey.press{background:#e3d3ca}
+/* 動作圖解 */
+.mv-btn{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 12px;margin:6px 6px 0 0;border-radius:17px;
+  background:var(--soft);color:var(--main-d);font-size:14px;font-weight:600;white-space:nowrap}
+.mv-chips{display:flex;flex-wrap:wrap}
+.warm li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.warm .mv-btn{margin:0}
+.ex-top + .mv-btn{margin-top:2px;margin-bottom:4px}
+html.mv-open,html.mv-open body{overflow:hidden}
+.mv-back{position:fixed;inset:0;z-index:50;background:rgba(43,37,34,.45);display:flex;flex-direction:column;align-items:center;
+  padding-top:calc(env(safe-area-inset-top) + 24px);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mv-sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);
+  margin-top:auto;flex:none;box-shadow:0 -4px 20px rgba(0,0,0,.15)}
+.mv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+.mv-head b{font-size:18px}
+.mv-x{width:40px;height:40px;border-radius:20px;background:#efe6e0;font-size:16px;flex:none}
+.mv-stage{background:#fff;border-radius:16px;overflow:hidden}
+.mv-svg{display:block;width:100%;height:auto}
+.mv-stage .mv-svg{max-height:40vh;margin:0 auto}
+.mv-ctl{margin:8px 0 4px;align-items:flex-start}
+.mv-cap{font-weight:600;font-size:15px;min-height:44px;flex:1}
+.mv-stills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mv-st{margin:0;background:#fff;border-radius:12px;padding:4px 4px 8px;font-size:13px;font-weight:600}
+.mv-st figcaption{padding:0 4px}
+.mv-note{margin:6px 0}
+.mv-legend{font-size:13px;color:var(--sub);margin:4px 0 8px}
+.mv-dot{display:inline-block;width:12px;height:12px;border-radius:6px;background:rgba(217,115,91,.35);vertical-align:-1px;margin-right:4px}
+.mv-txt h4{margin:12px 0 4px;font-size:15px}
+.mv-txt ol,.mv-txt ul{margin:0;padding-left:22px}
+.mv-txt li{margin:3px 0}
+.mv-txt ul.ok li::marker{color:var(--ok)}
+.mv-txt ul.bad li::marker{color:#b3261e}
+.mv-txt + .btn{margin-top:14px}
 </style>
 </head>
 <body>
@@ -147,6 +180,7 @@ nav button.on{color:var(--main-d);font-weight:700}
   <button data-page="settings"><span class="ic">&#9881;&#xFE0E;</span>設定</button>
 </nav>
 
+<script src="moves.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

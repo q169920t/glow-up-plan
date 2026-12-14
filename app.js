@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.0.3';
+var APP_VER = 'v2.1.0';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -41,6 +41,8 @@ function names() {
   return { user: st.userName || LS.getItem('name_user') || '我', helper: st.helperName || LS.getItem('name_helper') || '代記' };
 }
 function recorder() { return LS.getItem('recorder') || names().user; }
+// 動作圖解按鈕（moves.js）
+function mvBtn(name, id, label) { return window.MOVES ? window.MOVES.btn(name, id, label) : ''; }
 function lsGet(k, d) { try { var v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -267,7 +269,8 @@ function renderToday() {
     '<input class="num" id="ciSteps" inputmode="numeric" pattern="[0-9]*" placeholder="輸入步數" value="' + esc(steps) + '" oninput="onCheckinInput()"></div>' +
     '<div class="row between muted" style="margin-top:4px"><span>本週目標 ' + b.stepTarget.toLocaleString() + ' 步</span><span>' + stepPct + '%</span></div>' +
     '<div class="bar' + (stepPct >= 100 ? ' ok' : '') + '"><i style="width:' + stepPct + '%"></i></div></div>';
-  h += '<div class="field"><div><label>5 分鐘伸展</label><div class="muted">髖屈肌伸展、臀橋、坐姿調整</div></div>' +
+  h += '<div class="field"><div><label>5 分鐘伸展</label><div class="muted">髖屈肌伸展、臀橋、坐姿調整</div>' +
+    '<div class="mv-chips">' + mvBtn('弓箭步髖屈肌伸展', '', '髖屈肌伸展') + mvBtn('臀橋', '', '臀橋') + mvBtn('坐姿調整', '', '坐姿') + '</div></div>' +
     '<button class="toggle' + (c.stretch === '是' ? ' on' : '') + '" onclick="toggleStretch()">' + (c.stretch === '是' ? '完成' : '還沒') + '</button></div>';
   h += '<div class="field"><div><label>喝水</label><div class="muted">' + water + ' / ' + waterGoal + ' ml</div></div>' +
     '<div class="stepper"><button onclick="bump(\'water\',-250)">−</button><b>' + water + '</b><button onclick="bump(\'water\',250)">+</button></div></div>';
@@ -392,7 +395,7 @@ function renderTrain() {
         x.items.map(function (i) { return '<div class="muted">' + esc(i.name) + '：' + esc(i.sets.join('、')) + '</div>'; }).join('') +
         (x.cardio ? '<div class="muted">踩階梯：' + esc(x.cardio) + '</div>' : '') + '</div>';
     });
-    return h + '</div>';
+    return h + '</div>' + moveLibrary();
   }
   var s = S.session;
   if (!s) return '<div class="loading">載入菜單中…</div>';
@@ -403,13 +406,15 @@ function renderTrain() {
     (anyLogged ? '' : '<button class="btn small line" onclick="switchDay(this)">改練 ' + (s.day === 'A' ? 'B' : 'A') + ' 日</button>') + '</div></div>';
 
   h2 += '<div class="card"><details' + (anyLogged ? '' : ' open') + '><summary>熱身 8–10 分鐘</summary><ul class="warm">' +
-    '<li>飛輪或跑步機快走 5 分鐘</li><li>徒手深蹲 10 下 × 2 組</li><li>臀橋 15 下 × 2 組</li><li>貓牛式 10 下 × 2 組</li></ul></details></div>';
+    [['飛輪或跑步機快走 5 分鐘', '快走'], ['徒手深蹲 10 下 × 2 組', '徒手深蹲'], ['臀橋 15 下 × 2 組', '臀橋'], ['貓牛式 10 下 × 2 組', '貓牛式']].map(function (w) {
+      return '<li><span>' + w[0] + '</span>' + mvBtn(w[1]) + '</li>';
+    }).join('') + '</ul></details></div>';
 
   s.plan.forEach(function (ex, i) { h2 += renderExercise(ex, i); });
 
   var cd = s.cardio || {};
   var pc = s.prevCardio;
-  h2 += '<div class="card ex' + (s.cardio ? ' done' : '') + '"><h3>踩階梯 25 分鐘</h3>' +
+  h2 += '<div class="card ex' + (s.cardio ? ' done' : '') + '"><div class="row between"><h3>踩階梯 25 分鐘</h3>' + mvBtn('踩階梯') + '</div>' +
     '<div class="muted">能講短句但會喘。不要用手撐扶手。前 3 分鐘慢速、最後 2 分鐘放慢。</div>' +
     (pc ? '<div class="prev">上次：' + pc.minutes + ' 分鐘' + (pc.level ? '、等級 ' + esc(pc.level) : '') + '</div>' : '') +
     '<div class="set' + (s.cardio ? ' logged' : '') + '"><input id="cdMin" inputmode="numeric" value="' + esc(cd.minutes || 25) + '"><span class="u">分鐘</span>' +
@@ -425,12 +430,23 @@ function renderTrain() {
   return h2;
 }
 
+// 還沒開始訓練時，可以先看所有動作的圖解
+function moveLibrary() {
+  if (!window.MOVES) return '';
+  var A = ['高腳杯深蹲', '啞鈴羅馬尼亞硬舉', '坐姿划船機', '上斜啞鈴臥推', '臥姿腿後勾', '死蟲式'];
+  var B = ['臀推', '腿推機', '滑輪下拉', '坐姿肩推', '啞鈴弓箭步（後退式）', '棒式', '側棒式'];
+  var W = ['快走', '徒手深蹲', '臀橋', '貓牛式', '踩階梯', '弓箭步髖屈肌伸展', '坐姿調整'];
+  function grp(t, arr) { return '<h3 style="margin-top:12px">' + t + '</h3><div class="mv-chips">' + arr.map(function (n) { return mvBtn(n, '', n); }).join('') + '</div>'; }
+  return '<div class="card"><h2>動作圖解</h2><p class="muted">第一次看到的動作，點一下就能看小人示範和白話說明。</p>' +
+    grp('A 日（深蹲日）', A) + grp('B 日（臀推日）', B) + grp('熱身、有氧和每天伸展', W) + '</div>';
+}
 function renderExercise(ex, i) {
   var unit = ex.unit === '秒' ? '秒' : '下';
   var weighted = ['啞鈴', '槓鈴', '機器'].indexOf(ex.equip) >= 0;
   var done = ex.logged.length >= ex.sets;
   var h = '<div class="card ex' + (done ? ' done' : '') + '" id="ex_' + ex.id + '">';
-  h += '<div class="row between"><h3>' + (i + 1) + '. ' + esc(ex.name) + '</h3>' + (ex.levelUp ? '<span class="pill ok">今天加重</span>' : '') + '</div>';
+  h += '<div class="row between ex-top"><h3>' + (i + 1) + '. ' + esc(ex.name) + '</h3>' + (ex.levelUp ? '<span class="pill ok">今天加重</span>' : '') + '</div>';
+  h += mvBtn(ex.name, ex.id);
   h += '<div class="muted">' + ex.sets + ' 組 × ' + ex.min + (ex.max !== ex.min ? '–' + ex.max : '') + ' ' + unit + (ex.perSide ? '（每邊）' : '') +
     '・休息 ' + restText(ex.rest) + (ex.equip === '啞鈴' ? '・重量填單手一顆' : '') + '</div>';
   h += '<div class="muted">' + esc(ex.tip) + '</div>';
