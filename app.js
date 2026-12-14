@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.1.0';
+var APP_VER = 'v2.2.0';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ── 狀態 ──────────────────────────────────────────────
-var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {} };
+var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null };
 
 function todayStr() {
   var d = new Date();
@@ -44,7 +44,7 @@ function recorder() { return LS.getItem('recorder') || names().user; }
 // 動作圖解按鈕（moves.js）
 function mvBtn(name, id, label) { return window.MOVES ? window.MOVES.btn(name, id, label) : ''; }
 function lsGet(k, d) { try { var v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-function lsSet(k, v) { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function lsSet(k, v) { try { LS.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
 var toastTimer = null;
 function toast(msg, ms) {
@@ -79,7 +79,7 @@ function enqueue(fn, args, mergeKey) {
   var box = lsGet('outbox', []);
   if (mergeKey) box = box.filter(function (j) { return j.key !== mergeKey; });
   box.push({ fn: fn, args: args, key: mergeKey || '' });
-  lsSet('outbox', box);
+  if (!lsSet('outbox', box)) toast('手機儲存空間不足，這筆記錄沒有存到', 3500);
   updateSync();
   flush();
 }
@@ -159,6 +159,7 @@ function nav(page) {
   if (page === 'train') loadTrain();
   if (page === 'settings') loadSettings();
   if (page === 'progress') loadBody();
+  if (page === 'food') loadFood(foodToday());
 }
 el('nav').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (b) nav(b.getAttribute('data-page'));
@@ -214,6 +215,13 @@ function boot() {
     if (b.activeSession && pend.some(function (j) { return j.fn === 'apiFinishSession' && j.args[0] === b.activeSession.sid; })) {
       b.activeSession = null; b.trainedToday = true;
     }
+    // 還沒上傳的飲食修改，今日摘要也要算進去
+    pend.forEach(function (j) {
+      if (j.fn !== 'apiSaveMeal' || j.args[0].date !== b.today) return;
+      var r = j.args[0];
+      b.meals = (b.meals || []).filter(function (x) { return x.meal !== r.meal; });
+      b.meals.push({ date: r.date, meal: r.meal, items: r.items, protein: r.protein, kcal: r.kcal, veg: r.veg, carb: r.carb, oil: r.oil, photo: '', recorder: r.recorder });
+    });
     S.boot = b; lsSet('boot', b);
     if (S.page === 'today' || !cached) render();
   }).catch(function (err) {
@@ -283,7 +291,7 @@ function renderToday() {
     '<textarea id="ciNote" placeholder="例如：今天腿很痠、睡不好" oninput="onCheckinInput()">' + esc(c.note || '') + '</textarea></div>';
   h += '</div>';
 
-  h += '<div class="card"><h2>飲食</h2><p class="muted">每餐蛋白質、餐盤和拍照記錄會在第二階段加入。現在先照餐盤原則：半盤蔬菜、1/4 蛋白質、1/4 澱粉。</p></div>';
+  h += renderFoodSummaryCard(b);
   return h;
 }
 function dayName(d) { return d === 'A' ? '（深蹲日）' : '（臀推日）'; }
@@ -305,15 +313,19 @@ function checkinState() {
   var b = S.boot; b.checkin = b.checkin || { date: b.today };
   return b.checkin;
 }
-function saveCheckin(fields) {
-  var b = S.boot, c = checkinState();
-  Object.keys(fields).forEach(function (k) { c[k] = fields[k]; });
-  var local = lsGet('checkin_' + b.today, {});
+function saveCheckin(fields, date) {
+  var b = S.boot;
+  date = date || b.today;
+  var local = lsGet('checkin_' + date, {});
   Object.keys(fields).forEach(function (k) { local[k] = fields[k]; });
-  lsSet('checkin_' + b.today, local);
-  lsSet('boot', b);
-  var rec = Object.assign({ date: b.today, recorder: recorder() }, local);
-  enqueue('apiSaveCheckin', [rec], 'checkin_' + b.today);
+  lsSet('checkin_' + date, local);
+  if (date === b.today) {
+    var c = checkinState();
+    Object.keys(fields).forEach(function (k) { c[k] = fields[k]; });
+    lsSet('boot', b);
+  }
+  var rec = Object.assign({ date: date, recorder: recorder() }, local);
+  enqueue('apiSaveCheckin', [rec], 'checkin_' + date);
 }
 var ciTimer = null;
 function onCheckinInput() {
@@ -608,10 +620,6 @@ el('timerAdd').addEventListener('click', function () {
 el('timerSkip').addEventListener('click', stopTimer);
 
 // ── 飲食、進度（後續階段） ─────────────────────────────
-function renderFood() {
-  return '<div class="card"><h2>飲食記錄</h2><p class="muted">第二階段開放：每餐選蛋白質食物自動加總、勾選餐盤、拍照，並粗估熱量。</p>' +
-    '<p>現在先記得每餐：</p><ul><li>半盤蔬菜，至少兩種顏色</li><li>一個手掌大的肉、魚、蛋或豆腐</li><li>一個拳頭的澱粉</li><li>每天蛋白質 90–100 克</li></ul></div>';
-}
 function renderProgress() {
   var b = S.boot;
   var h = '<div class="stats" style="margin-bottom:12px">' +
@@ -663,7 +671,7 @@ var SETTING_FIELDS = [
   ['startDate', '第 1 週開始日', 'date'], ['stepStart', '第 1 週步數目標', 'n'], ['stepInc', '每週增加步數', 'n'],
   ['stepGoal', '步數最終目標', 'n'], ['weeklyTarget', '每週重訓次數', 'n'], ['deloadEvery', '每幾週減量一次', 'n'],
   ['incDumbbell', '啞鈴加重（磅）', 'n'], ['incBarbell', '槓鈴加重（磅）', 'n'], ['incMachine', '機器加重（磅）', 'n'],
-  ['incTime', '計時動作加幾秒', 'n'], ['waterGoal', '每日喝水目標（ml）', 'n'], ['proteinGoal', '每日蛋白質目標（g）', 'n'],
+  ['incTime', '計時動作加幾秒', 'n'], ['waterGoal', '每日喝水目標（ml）', 'n'], ['proteinGoal', '每日蛋白質目標（g）', 'n'], ['kcalMin', '每日熱量下限（大卡）', 'n'], ['kcalMax', '每日熱量上限（大卡）', 'n'],
   ['workStart', '上班開始', 'time'], ['workEnd', '上班結束', 'time'], ['lunchStart', '午休開始', 'time'], ['lunchEnd', '午休結束', 'time'],
   ['remindNight', '每晚打卡提醒', 'time'], ['remindMorning', '量腰圍提醒', 'time']
 ];
