@@ -164,6 +164,19 @@ html.mv-open,html.mv-open body{overflow:hidden}
   box-shadow:0 1px 2px rgba(60,40,30,.06);min-height:56px}
 .pk-custom{background:#fff;border-radius:12px;padding:8px 12px;margin-top:6px}
 .meal .field:first-of-type{border-top:1px solid var(--line)}
+/* 身體照片與生理期 */
+.setting input[type=date]{width:150px}
+.sel{padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;max-width:190px}
+.bp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.bp-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bp-slot{text-align:center;font-size:14px}
+.bp-slot .btn{width:100%;padding:0 4px;font-size:13px}
+.bp-box{position:relative;aspect-ratio:3/4;background:#f1e8e3;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin:4px 0 6px;font-size:13px}
+.bp-img{width:100%;height:100%;object-fit:cover;filter:blur(22px);transform:scale(1.15);transition:filter .2s}
+.bp-img.show{filter:none;transform:none;object-fit:contain;background:#000}
+.bp-tip{position:absolute;left:0;right:0;bottom:8px;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+.bp-cmp-pick{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.bp-cmp-pick .sel{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -185,6 +198,7 @@ html.mv-open,html.mv-open body{overflow:hidden}
 <div class="toast" id="toast"></div>
 <div class="pk-back" id="pickBack"></div>
 <input type="file" accept="image/*" id="photoIn" style="display:none" onchange="photoChosen(this)">
+<input type="file" accept="image/*" id="bphotoIn" style="display:none" onchange="bphotoChosen(this)">
 
 <nav id="nav" style="display:none">
   <button data-page="today" class="on"><span class="ic">&#9728;&#xFE0E;</span>今日</button>
@@ -196,6 +210,7 @@ html.mv-open,html.mv-open body{overflow:hidden}
 
 <script src="moves.js"></script>
 <script src="food.js"></script>
+<script src="body.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
