@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.2.0';
+var APP_VER = 'v2.3.0';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -222,6 +222,7 @@ function boot() {
       b.meals = (b.meals || []).filter(function (x) { return x.meal !== r.meal; });
       b.meals.push({ date: r.date, meal: r.meal, items: r.items, protein: r.protein, kcal: r.kcal, veg: r.veg, carb: r.carb, oil: r.oil, photo: '', recorder: r.recorder });
     });
+    b.cycles = applyCycleOutbox(b.cycles || []);
     S.boot = b; lsSet('boot', b);
     if (S.page === 'today' || !cached) render();
   }).catch(function (err) {
@@ -243,10 +244,12 @@ function renderToday() {
     '<div class="stat"><b>' + b.totalSessions + '</b><span>累積訓練</span></div></div>';
 
   (b.due || []).forEach(function (d) {
-    var go = (d.id === 'waist' || d.id === 'inbody') ? ' onclick="nav(\'progress\')" style="cursor:pointer"' : '';
+    var go = (d.id === 'waist' || d.id === 'inbody' || d.id === 'photo') ? ' onclick="nav(\'progress\')" style="cursor:pointer"' : '';
     h += '<div class="due"' + go + '>' + esc(d.text) + (go ? ' ›' : '') + '</div>';
   });
   if (b.deloadNextWeek && !b.isDeload) h += '<div class="due">下週是減量週，這週照常努力。</div>';
+  h += cycleNotice(b);
+  var onPeriod = cyInfo(b.today).onPeriod;
 
   // 重訓卡
   h += '<div class="card"><div class="row between"><h2>重訓</h2>';
@@ -260,7 +263,7 @@ function renderToday() {
   } else {
     var left = b.weeklyTarget - b.weekSessions;
     h += '<p class="muted">下一次排到 <b style="color:var(--ink)">' + b.nextDay + ' 日' + dayName(b.nextDay) + '</b>。' +
-      (left > 0 ? '本週還差 ' + left + ' 次。' : '本週目標已達成！') + '</p>';
+      (left > 0 ? (onPeriod ? '本週還差 ' + left + ' 次，這幾天有力氣再練就好，不用勉強。' : '本週還差 ' + left + ' 次。') : '本週目標已達成！') + '</p>';
     if (b.trainedYesterday) h += '<div class="due">昨天練過了，建議今天休息、走走路。真的要練請按兩次。</div>';
     h += '<button class="btn big" id="startBtn" onclick="startTraining(this)">今天要練</button>';
   }
@@ -292,6 +295,7 @@ function renderToday() {
   h += '</div>';
 
   h += renderFoodSummaryCard(b);
+  h += renderCycleCard(b);
   return h;
 }
 function dayName(d) { return d === 'A' ? '（深蹲日）' : '（臀推日）'; }
@@ -417,6 +421,7 @@ function renderTrain() {
     '<div class="row between"><span class="sync" id="syncState"></span>' +
     (anyLogged ? '' : '<button class="btn small line" onclick="switchDay(this)">改練 ' + (s.day === 'A' ? 'B' : 'A') + ' 日</button>') + '</div></div>';
 
+  if (s.onPeriod) h2 += '<div class="due">今天是生理期：重量先維持、不用加重，次數做得到的就好，不舒服可以少做一組。表現差不代表退步。</div>';
   h2 += '<div class="card"><details' + (anyLogged ? '' : ' open') + '><summary>熱身 8–10 分鐘</summary><ul class="warm">' +
     [['飛輪或跑步機快走 5 分鐘', '快走'], ['徒手深蹲 10 下 × 2 組', '徒手深蹲'], ['臀橋 15 下 × 2 組', '臀橋'], ['貓牛式 10 下 × 2 組', '貓牛式']].map(function (w) {
       return '<li><span>' + w[0] + '</span>' + mvBtn(w[1]) + '</li>';
@@ -626,13 +631,14 @@ function renderProgress() {
     '<div class="stat"><b>' + (b ? b.week : '-') + '</b><span>第幾週</span></div>' +
     '<div class="stat"><b>' + (b ? b.totalSessions : '-') + '</b><span>累積訓練</span></div>' +
     '<div class="stat"><b>' + (b ? b.streak : '-') + '</b><span>連續天數</span></div></div>';
-  h += '<div class="card"><h2>記錄身體數據</h2><p class="muted">腰圍每 2 週量一次：早上空腹、上完廁所、肚臍高度、吐氣後量。InBody 每月一次，只填有量的欄位即可。</p>';
+  h += '<div class="card"><h2>記錄身體數據</h2><p class="muted">腰圍每 2 週量一次：早上空腹、上完廁所、肚臍高度、吐氣後量。InBody 每月一次，只填有量的欄位即可。</p>' + (b ? bodyFormHint(b.today) : '');
   [['bdWaist', '腰圍（cm）'], ['bdWeight', '體重（kg）'], ['bdFat', '體脂率（%）'], ['bdMuscle', '骨骼肌重（kg）'], ['bdVisceral', '內臟脂肪']].forEach(function (f) {
     h += '<div class="setting"><span>' + f[1] + '</span><input id="' + f[0] + '" inputmode="decimal"></div>';
   });
   h += '<div class="setting"><span>測試褲</span><select id="bdPants" style="padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff">' +
     '<option value="">沒試穿</option><option>偏緊</option><option>剛好</option><option>變鬆</option></select></div>';
   h += '<div style="height:10px"></div><button class="btn big" onclick="saveBody(this)">儲存今天的數據</button></div>';
+  if (b) h += renderPhotoCard(b) + renderPhotoCompare() + renderCycleFull(b);
   h += '<div class="card"><h2>最近的測量</h2>';
   if (!S.body) h += '<p class="muted">載入中…</p>';
   else if (!S.body.length) h += '<p class="muted">還沒有記錄。起始數據：腰圍 83 cm、體重 59 kg、體脂 33%，建議第一天先量一次。</p>';
@@ -644,12 +650,14 @@ function renderProgress() {
     if (r.muscle !== '') parts.push('骨骼肌 ' + r.muscle + ' kg');
     if (r.visceral !== '') parts.push('內臟脂肪 ' + r.visceral);
     if (r.pants) parts.push('測試褲' + r.pants);
-    h += '<div class="hist"><b>' + fmtDate(r.date) + '</b><div class="muted">' + esc(parts.join('・')) + '</div></div>';
+    if (!parts.length) return;
+    h += '<div class="hist"><b>' + fmtDate(r.date) + '</b>' + bodyFlagPill(r.date) + '<div class="muted">' + esc(parts.join('・')) + '</div></div>';
   });
   h += '</div><div class="card"><h2>趨勢圖與成就</h2><p class="muted">第三階段加入：腰圍、體脂、骨骼肌和各動作重量的趨勢圖，以及成就徽章。</p></div>';
   return h;
 }
 function loadBody() {
+  bphLoad();
   call('apiBodyList').then(function (l) { S.body = l; if (S.page === 'progress') render(); }).catch(function () {});
 }
 function saveBody(btn) {
