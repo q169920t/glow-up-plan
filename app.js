@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ── 狀態 ──────────────────────────────────────────────
-var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null };
+var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null, aiBusy: {}, aiNote: {} };
 
 function todayStr() {
   var d = new Date();
