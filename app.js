@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.3.0';
+var APP_VER = 'v2.4.0';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
