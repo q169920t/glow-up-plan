@@ -87,7 +87,7 @@ function foodToday() { return S.boot ? S.boot.today : todayStr(); }
 function loadFood(date) {
   date = date || foodToday();
   var prevFoods = (S.food && S.food.foods) || lsGet('foods', []);
-  S.food = { date: date, meals: {}, foods: prevFoods, checkin: {}, loading: true };
+  S.food = { date: date, meals: {}, foods: prevFoods, checkin: {}, loading: true, ai: !!(S.food && S.food.ai) };
   if (S.boot && date === S.boot.today) {
     (S.boot.meals || []).forEach(function (r) { S.food.meals[r.meal] = mealRowToLocal(r); });
     S.food.checkin = { water: (S.boot.checkin || {}).water, fruit: (S.boot.checkin || {}).fruit, treat: (S.boot.checkin || {}).treat };
@@ -96,7 +96,7 @@ function loadFood(date) {
   if (S.page === 'food') render();
   call('apiFoodDay', date).then(function (r) {
     if (!S.food || S.food.date !== date) return;
-    var f = { date: date, meals: {}, foods: r.foods || prevFoods, checkin: r.checkin || {}, loading: false };
+    var f = { date: date, meals: {}, foods: r.foods || prevFoods, checkin: r.checkin || {}, loading: false, ai: !!r.ai };
     (r.meals || []).forEach(function (row) { f.meals[row.meal] = mealRowToLocal(row); });
     applyPending(f);
     S.food = f;
@@ -171,8 +171,8 @@ function renderMealCard(name, i) {
   var h = '<div class="card meal"><div class="row between"><h2>' + name + '</h2>' +
     '<span class="muted">' + (has || m.carb || m.veg || m.oil ? c.protein + ' g 蛋白質・約 ' + fmtN(c.kcal) + ' 大卡' : '還沒記錄') + '</span></div>';
   m.items.forEach(function (it, j) {
-    h += '<div class="field"><div class="grow" style="min-width:0"><label>' + esc(it.n) + '</label>' +
-      '<div class="muted">' + r1(it.q * it.p) + ' g・' + Math.round(it.q * it.k) + ' 大卡</div></div>' +
+    h += '<div class="field"><div class="grow" style="min-width:0"><label>' + esc(it.n) + (it.ai ? ' <span class="pill warn">AI 估</span>' : '') + '</label>' +
+      '<div class="muted">' + (it.d ? esc(it.d) + '・' : '') + r1(it.q * it.p) + ' g・' + Math.round(it.q * it.k) + ' 大卡</div></div>' +
       '<div class="stepper"><button onclick="itemQty(' + i + ',' + j + ',-0.5)">−</button><b>' + it.q + '</b>' +
       '<button onclick="itemQty(' + i + ',' + j + ',0.5)">+</button>' +
       '<button onclick="itemDel(' + i + ',' + j + ')" style="background:#f1e8e3;color:var(--sub);font-size:16px">✕</button></div></div>';
@@ -186,6 +186,7 @@ function renderMealCard(name, i) {
       (ph ? '<img src="' + ph + '" alt="" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;display:block">' : '<div class="muted">照片載入中…</div>') +
       '<button onclick="photoRemove(' + i + ',this)" style="position:absolute;right:8px;top:8px;background:rgba(43,37,34,.7);color:#fff;border-radius:16px;padding:6px 12px;font-size:13px">移除</button></div>';
   }
+  if (m.hasPhoto && ph && S.food.ai) h += renderAiBlock(name, i, m);
   h += '<div class="field"><label>半盤蔬菜</label><button class="toggle' + (m.veg ? ' on' : '') + '" onclick="togglePlate(' + i + ',\'veg\')">' + (m.veg ? '有' : '沒有') + '</button></div>';
   h += '<div class="field"><div><label>澱粉</label><div class="muted">一個拳頭算 1</div></div>' +
     '<div class="stepper"><button onclick="carbStep(' + i + ',-0.5)">−</button><b>' + m.carb + ' 拳</b><button onclick="carbStep(' + i + ',0.5)">+</button></div></div>';
@@ -350,6 +351,7 @@ function photoChosen(inp) {
       if (r) { r.photo = 'y'; lsSet('boot', S.boot); }
     }
     render(); toast('照片已存，會自動上傳');
+    if (S.food.ai) analyzeMeal(i);
   }).catch(function (err) { toast((err && err.message) || '照片處理失敗'); });
 }
 function photoRemove(i, btn) {
@@ -359,4 +361,42 @@ function photoRemove(i, btn) {
   mealOf(name).hasPhoto = false;
   enqueue('apiGetPhoto', [date, name, true], 'photo_' + date + '_' + name);
   render();
+}
+
+// ── AI 看照片估熱量（後端呼叫 Gemini，金鑰不在手機上）────────────
+function renderAiBlock(name, i, m) {
+  var key = S.food.date + '|' + name;
+  var hasAi = m.items.some(function (it) { return it.ai; });
+  if (S.aiBusy[key]) return '<div class="due">AI 正在看照片，約 5–15 秒…</div>';
+  var h = '<div style="background:#f7f2ee;border-radius:12px;padding:10px 12px;margin:6px 0">';
+  if (S.aiNote[key]) h += '<div style="font-size:14px;margin-bottom:6px">' + esc(S.aiNote[key]) + '</div>';
+  if (hasAi) h += '<div class="muted" style="margin-bottom:6px">AI 的數字只是估計，份量和做法不同差很多，請照實際情況用 − ＋ 調整或刪掉。</div>';
+  h += '<div class="row"><input id="hint' + i + '" placeholder="補充（選填），例如：只吃一半" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff">' +
+    '<button class="btn small ghost" onclick="analyzeMeal(' + i + ')">' + (hasAi ? '重新辨識' : 'AI 辨識') + '</button></div></div>';
+  return h;
+}
+function analyzeMeal(i) {
+  var f = S.food, name = MEALS[i], date = f.date, key = date + '|' + name;
+  var photo = S.photos[key];
+  if (!photo || S.aiBusy[key]) return;
+  var hintEl = el('hint' + i), hint = hintEl ? hintEl.value.trim() : '';
+  S.aiBusy[key] = true; render();
+  call('apiAnalyzeFood', photo, hint, name).then(function (r) {
+    delete S.aiBusy[key];
+    if (!S.food || S.food.date !== date) return;
+    var m = mealOf(name);
+    m.items = m.items.filter(function (it) { return !it.ai; });
+    (r.items || []).forEach(function (it) {
+      // AI 估的是整份（已含飯麵、醬汁），所以標成整份，餐盤欄位不再另外加熱量
+      m.items.push({ n: it.name, q: 1, p: it.protein, k: it.kcal, w: 1, ai: 1, d: it.portion });
+    });
+    if ((r.items || []).length) { m.veg = !!r.veg; m.carb = r.carb || 0; m.oil = !!r.oil; }
+    S.aiNote[key] = r.note || ((r.items || []).length ? '' : '看不出這是什麼食物，請手動加。');
+    persistMeal(i); render();
+    toast((r.items || []).length ? 'AI 已填入，請確認數字' : '沒辨識出食物');
+  }).catch(function (err) {
+    delete S.aiBusy[key];
+    toast(err && err.message === 'NET' ? '連不上網路，照片已存，之後可按「AI 辨識」' : ((err && err.message) || '辨識失敗'), 4000);
+    render();
+  });
 }
