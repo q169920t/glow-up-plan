@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.5.0';
+var APP_VER = 'v2.6.0';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ── 狀態 ──────────────────────────────────────────────
-var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null, aiBusy: {}, aiNote: {}, ep: null, exLib: null };
+var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null, aiBusy: {}, aiNote: {}, ep: null, exLib: null, exMenu: '', cardioKind: '' };
 
 function todayStr() {
   var d = new Date();
@@ -156,7 +156,7 @@ function nav(page) {
   });
   render();
   window.scrollTo(0, 0);
-  if (page === 'train') loadTrain();
+  if (page === 'train') { S.cardioKind = ''; loadTrain(); }
   if (page === 'settings') { loadSettings(); loadExList(); }
   if (page === 'progress') loadBody();
   if (page === 'food') loadFood(foodToday());
@@ -268,6 +268,7 @@ function renderToday() {
     h += '<button class="btn big" id="startBtn" onclick="startTraining(this)">今天要練</button>';
   }
   h += '</div>';
+  h += renderWeekCard(b);
 
   // 每日打卡
   var steps = c.steps === '' || c.steps == null ? '' : c.steps;
@@ -298,7 +299,10 @@ function renderToday() {
   h += renderCycleCard(b);
   return h;
 }
-function dayName(d) { return d === 'A' ? '（深蹲日）' : '（臀推日）'; }
+function dayName(d) {
+  if (menuIsMin()) return d === 'A' ? '（胸推、下拉日）' : '（肩推、划船日）';
+  return d === 'A' ? '（深蹲日）' : '（臀推日）';
+}
 
 function weekTreatCount(b, todayTreat) {
   var start = weekStart(b.today), n = Number(todayTreat) || 0;
@@ -427,19 +431,13 @@ function renderTrain() {
       return '<li><span>' + w[0] + '</span>' + mvBtn(w[1]) + '</li>';
     }).join('') + '</ul></details></div>';
 
+  h2 += renderSessionCats(s);
   s.plan.forEach(function (ex, i) { h2 += renderExercise(ex, i); });
   if (s.skipped && s.skipped.length) h2 += '<p class="muted" style="margin:0 4px 12px">先不做：' + esc(s.skipped.map(function (x) { return x.name; }).join('、')) + '（在「設定 → 器材與動作」可以改回）</p>';
   h2 += '<div class="card"><button class="btn big ghost" onclick="openExPick(\'add\')">＋ 加做其他動作</button>' +
     '<p class="muted" style="margin:8px 0 0">菜單以外的動作也可以，找不到還能自己輸入名稱。</p></div>';
 
-  var cd = s.cardio || {};
-  var pc = s.prevCardio;
-  h2 += '<div class="card ex' + (s.cardio ? ' done' : '') + '"><div class="row between"><h3>踩階梯 25 分鐘</h3>' + mvBtn('踩階梯') + '</div>' +
-    '<div class="muted">能講短句但會喘。不要用手撐扶手。前 3 分鐘慢速、最後 2 分鐘放慢。</div>' +
-    (pc ? '<div class="prev">上次：' + pc.minutes + ' 分鐘' + (pc.level ? '、等級 ' + esc(pc.level) : '') + '</div>' : '') +
-    '<div class="set' + (s.cardio ? ' logged' : '') + '"><input id="cdMin" inputmode="numeric" value="' + esc(cd.minutes || 25) + '"><span class="u">分鐘</span>' +
-    '<input id="cdLv" inputmode="decimal" placeholder="等級" value="' + esc(cd.level || (pc ? pc.level : '')) + '"><span class="u">等級</span>' +
-    '<button class="chk" onclick="saveCardio()">&#10003;&#xFE0E;</button></div></div>';
+  h2 += renderCardioCard(s);
 
   var total = 0, doneSets = 0;
   s.plan.forEach(function (e) { total += e.sets; doneSets += Math.min(e.sets, e.logged.length); });
@@ -455,11 +453,15 @@ function moveLibrary() {
   if (!window.MOVES) return '';
   var A = ['高腳杯深蹲', '啞鈴羅馬尼亞硬舉', '坐姿划船機', '上斜啞鈴臥推', '臥姿腿後勾', '死蟲式'];
   var B = ['臀推', '腿推機', '滑輪下拉', '坐姿肩推', '啞鈴弓箭步（後退式）', '棒式', '側棒式'];
-  var G = ['臀部後踢機', '腹部捲曲機', '旋轉軀幹機', '大腿外展機', '大腿內收機', '坐姿胸推機', '單手啞鈴划船'];
+  var MA = ['腿推機', '臀部後踢機', '坐姿胸推機', '滑輪下拉', '腹部捲曲機'];
+  var MB = ['腿推機', '大腿外展機', '坐姿肩推機', '坐姿划船機', '旋轉軀幹機'];
+  var G = ['大腿內收機', '上斜胸推機', '單手啞鈴划船', '臀部後踢機', '腹部捲曲機', '旋轉軀幹機', '大腿外展機', '坐姿胸推機'];
   var W = ['快走', '徒手深蹲', '臀橋', '貓牛式', '踩階梯', '弓箭步髖屈肌伸展', '坐姿調整'];
   function grp(t, arr) { return '<h3 style="margin-top:12px">' + t + '</h3><div class="mv-chips">' + arr.map(function (n) { return mvBtn(n, '', n); }).join('') + '</div>'; }
-  return '<div class="card"><h2>動作圖解</h2><p class="muted">第一次看到的動作，點一下就能看小人示範和白話說明。</p>' +
-    grp('A 日（深蹲日）', A) + grp('B 日（臀推日）', B) + grp('健身房的機器和替代動作', G) + grp('熱身、有氧和每天伸展', W) + '</div>';
+  var h = '<div class="card"><h2>動作圖解</h2><p class="muted">第一次看到的動作，點一下就能看小人示範和白話說明。</p>';
+  if (menuIsMin()) h += grp('A 日' + dayName('A'), MA) + grp('B 日' + dayName('B'), MB) + grp('原本完整計畫的動作', A.concat(B)) + grp('其他健身房機器', G.slice(0, 3));
+  else h += grp('A 日（深蹲日）', A) + grp('B 日（臀推日）', B) + grp('健身房的機器和替代動作', G);
+  return h + grp('熱身、有氧和每天伸展', W) + '</div>';
 }
 function renderExercise(ex, i) {
   var unit = ex.unit === '秒' ? '秒' : '下';
@@ -470,7 +472,7 @@ function renderExercise(ex, i) {
   h += mvBtn(ex.name, ex.id);
   if (ex.swappedFrom) h += '<div class="swapnote">原本是「' + esc(ex.swappedFrom.name) + '」，已換成這個</div>';
   h += '<div class="muted">' + ex.sets + ' 組 × ' + ex.min + (ex.max !== ex.min ? '–' + ex.max : '') + ' ' + unit + (ex.perSide ? '（每邊）' : '') +
-    '・休息 ' + restText(ex.rest) + (ex.equip === '啞鈴' ? '・重量填單手一顆' : '') + '</div>';
+    '・休息 ' + restText(ex.rest) + (ex.equip === '啞鈴' ? '・重量填單手一顆' : '') + (ex.cat ? '・練' + ex.cat : '') + '</div>';
   h += '<div class="muted">' + esc(ex.tip) + '</div>';
   if (ex.hint) h += '<div class="hint' + (ex.levelUp ? ' up' : '') + (ex.prev && ex.prev.pain ? ' pain' : '') + '">' + esc(ex.hint) + '</div>';
   if (ex.prev) h += '<div class="prev">上次（' + fmtDate(ex.prev.date) + '）：' + ex.prev.sets.map(function (p) {
@@ -523,7 +525,7 @@ function logSet(exId, k) {
   var y = window.scrollY; render(); window.scrollTo(0, y);
   if (!old) {
     var allDone = s.plan.every(function (e) { return e.logged.length >= e.sets; });
-    if (allDone) toast('重訓全部完成！接著踩階梯 25 分鐘');
+    if (allDone) toast('重訓全部完成！接著有氧 25 分鐘（階梯機或游泳）');
     else startTimer(ex.rest, ex.logged.length >= ex.sets ? '換下一個動作' : '組間休息');
   }
 }
@@ -544,14 +546,22 @@ function markPain(exId) {
   toast(next ? '已標記：' + next + '痛。下次會提醒降重量或換機器。再按可換部位' : '已取消疼痛標記', 3200);
 }
 function saveCardio() {
-  var s = S.session;
-  var m = el('cdMin').value.trim(), lv = el('cdLv').value.trim();
+  var s = S.session, kind = cardioKind(s);
+  var m = el('cdMin').value.trim();
   if (!m || isNaN(Number(m))) { toast('請填分鐘數'); return; }
-  s.cardio = { minutes: Number(m), level: lv };
+  var rec = { sid: s.sid, date: s.date, minutes: Number(m), kind: kind, recorder: recorder() };
+  if (kind === '游泳') {
+    var d = el('cdDist').value.trim();
+    if (d !== '' && isNaN(Number(d))) { toast('距離請填數字（公尺）'); return; }
+    rec.distance = d === '' ? '' : Number(d); rec.stroke = el('cdStroke').value; rec.level = '';
+  } else {
+    rec.level = el('cdLv').value.trim();
+  }
+  s.cardio = { minutes: rec.minutes, level: rec.level, kind: kind, distance: rec.distance === undefined ? '' : rec.distance, stroke: rec.stroke || '', date: s.date };
   lsSet('session', s);
-  enqueue('apiSaveCardio', [{ sid: s.sid, date: s.date, minutes: Number(m), level: lv, recorder: recorder() }], 'cardio_' + s.sid);
+  enqueue('apiSaveCardio', [rec], 'cardio_' + s.sid);
   var y = window.scrollY; render(); window.scrollTo(0, y);
-  toast('踩階梯已記錄');
+  toast(kind === '游泳' ? '游泳已記錄' : '踩階梯已記錄');
 }
 function switchDay(btn) {
   btn.disabled = true;
@@ -560,7 +570,9 @@ function switchDay(btn) {
   }).catch(function (err) { btn.disabled = false; toast(err && err.message); });
 }
 function finishSession(btn, incomplete) {
-  if (incomplete && !armed('finish', btn, '還有組數沒記錄，確定完成？再按一次')) return;
+  var miss = sessionCats(S.session).missing;
+  if (miss.length && !armed('finish', btn, '還沒練到：' + miss.join('、') + '，確定完成？再按一次')) return;
+  if (!miss.length && incomplete && !armed('finish', btn, '還有組數沒記錄，確定完成？再按一次')) return;
   var s = S.session, note = el('sessNote').value;
   btn.disabled = true; btn.textContent = '儲存中…';
   stopTimer();
