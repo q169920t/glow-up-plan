@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.4.0';
+var APP_VER = 'v2.5.0';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ── 狀態 ──────────────────────────────────────────────
-var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null, aiBusy: {}, aiNote: {} };
+var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null, aiBusy: {}, aiNote: {}, ep: null, exLib: null };
 
 function todayStr() {
   var d = new Date();
@@ -157,7 +157,7 @@ function nav(page) {
   render();
   window.scrollTo(0, 0);
   if (page === 'train') loadTrain();
-  if (page === 'settings') loadSettings();
+  if (page === 'settings') { loadSettings(); loadExList(); }
   if (page === 'progress') loadBody();
   if (page === 'food') loadFood(foodToday());
 }
@@ -428,6 +428,9 @@ function renderTrain() {
     }).join('') + '</ul></details></div>';
 
   s.plan.forEach(function (ex, i) { h2 += renderExercise(ex, i); });
+  if (s.skipped && s.skipped.length) h2 += '<p class="muted" style="margin:0 4px 12px">先不做：' + esc(s.skipped.map(function (x) { return x.name; }).join('、')) + '（在「設定 → 器材與動作」可以改回）</p>';
+  h2 += '<div class="card"><button class="btn big ghost" onclick="openExPick(\'add\')">＋ 加做其他動作</button>' +
+    '<p class="muted" style="margin:8px 0 0">菜單以外的動作也可以，找不到還能自己輸入名稱。</p></div>';
 
   var cd = s.cardio || {};
   var pc = s.prevCardio;
@@ -452,18 +455,20 @@ function moveLibrary() {
   if (!window.MOVES) return '';
   var A = ['高腳杯深蹲', '啞鈴羅馬尼亞硬舉', '坐姿划船機', '上斜啞鈴臥推', '臥姿腿後勾', '死蟲式'];
   var B = ['臀推', '腿推機', '滑輪下拉', '坐姿肩推', '啞鈴弓箭步（後退式）', '棒式', '側棒式'];
+  var G = ['臀部後踢機', '腹部捲曲機', '旋轉軀幹機', '大腿外展機', '大腿內收機', '坐姿胸推機', '單手啞鈴划船'];
   var W = ['快走', '徒手深蹲', '臀橋', '貓牛式', '踩階梯', '弓箭步髖屈肌伸展', '坐姿調整'];
   function grp(t, arr) { return '<h3 style="margin-top:12px">' + t + '</h3><div class="mv-chips">' + arr.map(function (n) { return mvBtn(n, '', n); }).join('') + '</div>'; }
   return '<div class="card"><h2>動作圖解</h2><p class="muted">第一次看到的動作，點一下就能看小人示範和白話說明。</p>' +
-    grp('A 日（深蹲日）', A) + grp('B 日（臀推日）', B) + grp('熱身、有氧和每天伸展', W) + '</div>';
+    grp('A 日（深蹲日）', A) + grp('B 日（臀推日）', B) + grp('健身房的機器和替代動作', G) + grp('熱身、有氧和每天伸展', W) + '</div>';
 }
 function renderExercise(ex, i) {
   var unit = ex.unit === '秒' ? '秒' : '下';
   var weighted = ['啞鈴', '槓鈴', '機器'].indexOf(ex.equip) >= 0;
   var done = ex.logged.length >= ex.sets;
   var h = '<div class="card ex' + (done ? ' done' : '') + '" id="ex_' + ex.id + '">';
-  h += '<div class="row between ex-top"><h3>' + (i + 1) + '. ' + esc(ex.name) + '</h3>' + (ex.levelUp ? '<span class="pill ok">今天加重</span>' : '') + '</div>';
+  h += '<div class="row between ex-top"><h3>' + (i + 1) + '. ' + esc(ex.name) + '</h3>' + (ex.levelUp ? '<span class="pill ok">今天加重</span>' : ex.extra ? '<span class="pill">加做</span>' : '') + '</div>';
   h += mvBtn(ex.name, ex.id);
+  if (ex.swappedFrom) h += '<div class="swapnote">原本是「' + esc(ex.swappedFrom.name) + '」，已換成這個</div>';
   h += '<div class="muted">' + ex.sets + ' 組 × ' + ex.min + (ex.max !== ex.min ? '–' + ex.max : '') + ' ' + unit + (ex.perSide ? '（每邊）' : '') +
     '・休息 ' + restText(ex.rest) + (ex.equip === '啞鈴' ? '・重量填單手一顆' : '') + '</div>';
   h += '<div class="muted">' + esc(ex.tip) + '</div>';
@@ -486,7 +491,9 @@ function renderExercise(ex, i) {
   }
   h += '<div class="row" style="margin-top:8px;gap:8px">' +
     '<button class="btn small line" onclick="addSet(\'' + ex.id + '\')">多一組</button>' +
-    '<button class="btn small line" onclick="markPain(\'' + ex.id + '\')">會痛</button></div>';
+    '<button class="btn small line" onclick="markPain(\'' + ex.id + '\')">會痛</button>' +
+    (ex.logged.length ? '' : ex.extra ? '<button class="btn small line" onclick="removeExtra(this,\'' + ex.id + '\')">拿掉</button>' :
+      ex.slotId ? '<button class="btn small line" onclick="openExPick(\'swap\',\'' + ex.slotId + '\',\'train\')">換動作</button>' : '') + '</div>';
   return h + '</div>';
 }
 function restText(sec) { return sec >= 60 ? (sec % 60 ? Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒' : sec / 60 + ' 分鐘') : sec + ' 秒'; }
@@ -690,6 +697,7 @@ function loadSettings() {
 function renderSettings() {
   var st = S.settings;
   var h = '<div class="card"><h2>記錄人</h2><p class="muted">右上角可切換由誰記錄，每筆記錄會註明是誰記的。</p></div>';
+  h += renderGymCard();
   h += '<div class="card"><h2>計畫設定</h2>';
   if (!st) h += '<p class="muted">載入中…</p>';
   else {
