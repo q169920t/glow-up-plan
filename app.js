@@ -1,5 +1,5 @@
 // 養成計畫 PWA 前端
-var APP_VER = 'v2.6.0';
+var APP_VER = 'v2.7.0';
 var LS = window.localStorage;
 
 // 金鑰(k)與 API 位置(d)：第一次從網址 # 後面讀取並存在這台手機，不會傳到 GitHub。
@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ── 狀態 ──────────────────────────────────────────────
-var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null, aiBusy: {}, aiNote: {}, ep: null, exLib: null, exMenu: '', cardioKind: '' };
+var S = { draft: {}, page: 'today', boot: null, session: null, history: null, settings: null, sheetUrl: '', armed: {}, food: null, photos: {}, pick: null, aiBusy: {}, aiNote: {}, aiServ: {}, ep: null, exLib: null, exMenu: '', cardioKind: '' };
 
 function todayStr() {
   var d = new Date();
