@@ -419,8 +419,132 @@
     bad: ['一開始就走太快、喘到不能講話。', '雙手抓著扶手走。']
   };
 
+  // ── 健身房的機器（v2.5.0）──────────────────────────
+  M.glutekick = {
+    name: '臀部後踢機', area: '屁股',
+    f: [
+      { t: 128, aN: [30, 92], lN: [42, -8, 90], lF: [4, 0, 90], an: ['AF', 92, GROUND] },
+      { t: 128, aN: [30, 92], lN: [-62, -78, -8], lF: [4, 0, 90], an: ['AF', 92, GROUND] }
+    ],
+    lb: ['① 胸口和前臂靠在墊子上，一腳踩在後面的踏板', '② 用屁股出力，把踏板往後上方推，腿快伸直'],
+    hold: 500,
+    scene: function () { return floor() + rc(118, 56, 34, 7, GEAR) + ln([140, 63], [140, GROUND], GEAR, 5) + rc(126, 76, 30, 6, GEAR); },
+    gear: function (j) { var c = add(j.AN, 3, j.saN + 90); return ln(add(c, 9, j.saN + 90 + 90), add(c, 9, j.saN + 90 - 90), DB, 4); },
+    focus: function (j) { return focus(j.H); },
+    how: ['調好胸墊高度，站上機器，胸口和兩隻前臂靠在前面的墊子上，雙手握把手。', '一隻腳站穩，另一隻腳的腳掌踩在後面的踏板上。', '吐氣，用屁股出力把踏板往後、往上推，推到腿快伸直。', '在最後面夾緊屁股停 1 秒，再慢慢放回來。做完一邊再換腳。'],
+    tips: ['動的只有那隻腳，上半身靠著墊子不動。', '感覺應該在屁股，不是在腰。', '重量先輕，動作做慢比推很重有效。'],
+    bad: ['腰往下凹、用腰去甩：重量太重了。', '踢太快、放回來時砰一聲。', '站著的那隻腳膝蓋鎖死：微微彎著比較穩。']
+  };
+
+  M.abcrunch = {
+    name: '腹部捲曲機', area: '肚子',
+    f: [
+      { t: 180, c: 0, aN: [100, 185], lN: [90, 0, 90], an: ['H', 88, 101] },
+      { t: 135, c: 5, hd: 25, aN: [55, 140], lN: [90, 0, 90], an: ['H', 88, 101] }
+    ],
+    lb: ['① 坐好，雙手握住肩膀上方的把手', '② 吐氣，用肚子把上半身往前捲下去'],
+    scene: function () { return floor() + rc(62, 103, 46, 6, GEAR) + rc(60, 46, 7, 60, GEAR, 3) + ln([84, 109], [84, GROUND], GEAR, 4) + rc(118, 116, 12, 12, GEAR, 3); },
+    focus: function (j) { return focus(mid(j.H, j.N)); },
+    how: ['調好座椅高度，坐下後背靠好，腳勾在下面的墊子後面。', '雙手握住肩膀兩側上方的把手，手肘放在手臂墊上。', '吐氣，用肚子出力，把上半身往前、往下捲，像要把肋骨靠近肚臍。', '捲到底停 1 秒，再吸氣慢慢回到原位。'],
+    tips: ['想像肚子在「捲」，不是手在「拉」。', '回來時慢慢的，不要讓重量把你拉回去。', '脖子放鬆，眼睛看前下方。'],
+    bad: ['用手臂把把手往下拉：重量減輕，改用肚子出力。', '動作太快、借彈力。', '憋氣。']
+  };
+
+  M.chestpress = {
+    name: '坐姿胸推機', area: '胸口、手臂後側',
+    f: [
+      { t: 180, aN: [-40, 90], lN: [90, 0, 90], an: ['H', 84, 101] },
+      { t: 180, aN: [86, 88], lN: [90, 0, 90], an: ['H', 84, 101] }
+    ],
+    lb: ['① 背靠好，雙手握把手在胸口兩側', '② 吐氣往前推，推到手臂快伸直'],
+    scene: function () { return floor() + rc(60, 103, 46, 6, GEAR) + rc(58, 46, 7, 60, GEAR, 3) + ln([82, 109], [82, GROUND], GEAR, 4) + ln([176, 30], [176, GROUND], GEAR, 6); },
+    gear: function (j) { return ln([j.WN[0], j.WN[1] - 6], [j.WN[0], j.WN[1] + 6], DB, 4) + ln(j.WN, [176, j.WN[1] - 8], '#bfb2a9', 1.5); },
+    focus: function (j) { return focus(add(j.N, 12, j.t + 180)); },
+    how: ['調整座椅，讓把手在胸口高度（斜推就調到胸口上方、肩推調到肩膀上方）。', '背和頭靠好椅背，雙腳踩穩地面，握住把手。', '吐氣，把把手往前推，推到手臂快伸直。', '吸氣，慢慢收回到胸口兩側。'],
+    tips: ['肩膀往下、往後靠緊椅背，不要聳肩。', '推到最前面手肘留一點彎，不要鎖死。', '這台 Multi-Press 可以做胸推、斜推、肩推三種，調座椅和把手位置就好。'],
+    bad: ['背離開椅背、身體往前衝。', '收回來太快、重量片砰一聲。', '手肘張太開（和肩膀一直線）：容易傷肩膀。']
+  };
+
+  M.dbrow = {
+    name: '單手啞鈴划船', area: '上背、手臂',
+    f: [
+      { t: 98, aN: [0, 0], aF: [12, 2], lN: [6, -2, 90], lF: [-12, -90, -92], an: ['AN', 112, GROUND] },
+      { t: 98, aN: [-58, 4], aF: [12, 2], lN: [6, -2, 90], lF: [-12, -90, -92], an: ['AN', 112, GROUND] }
+    ],
+    lb: ['① 一手一膝撐在椅子上，另一手拿啞鈴垂直往下', '② 手肘往後上方拉，把啞鈴拉到腰旁邊'],
+    scene: function () { return floor() + rc(52, 98, 96, 7, GEAR) + ln([70, 105], [70, GROUND], GEAR, 4) + ln([130, 105], [130, GROUND], GEAR, 4); },
+    gear: function (j) { return dumb(j.WN, 90); },
+    focus: function (j) { return focus(mid(j.N, j.H)); },
+    how: ['左手和左膝撐在平椅上，右腳站在地上，背打平。', '右手拿一顆啞鈴，手臂自然垂直往下。', '吐氣，手肘貼著身體往後上方拉，把啞鈴拉到腰旁邊。', '停 1 秒、夾一下背，再慢慢放下。做完一邊再換手。'],
+    tips: ['想像「手肘往後拉」，手只是掛鉤。', '背保持平的，像一張桌子。', '健身房沒有划船機時，用這個代替。'],
+    bad: ['身體跟著轉、用甩的。', '聳肩。', '駝背圓背。']
+  };
+
+  // 正面圖（坐在機器上，看得到兩腿打開或夾起來）
+  function frontSeat(p, opt) {
+    var cx = 100, hipY = 96, s = p.s || 0, tw = p.tw || 0;
+    var out = floor() + rc(70, 96, 60, 8, GEAR) + ln([100, 104], [100, GROUND], GEAR, 4) + rc(80, 40, 40, 58, '#ece3dc', 6);
+    var kx = 12 + 26 * s, ky = 110;
+    var LK = [cx - kx, ky], RK = [cx + kx, ky], LF = [cx - 8 - 18 * s, 130], RF = [cx + 8 + 18 * s, 130];
+    var HL = [cx - 9, hipY], HR = [cx + 9, hipY];
+    if (opt.pad === 'out') out += rc(LK[0] - 13, ky - 9, 6, 18, GEAR, 2) + rc(RK[0] + 7, ky - 9, 6, 18, GEAR, 2);
+    if (opt.pad === 'in') out += rc(LK[0] + 7, ky - 9, 6, 18, GEAR, 2) + rc(RK[0] - 13, ky - 9, 6, 18, GEAR, 2);
+    if (opt.focus === 'out') out += focus([cx - 20 - 14 * s, hipY + 4]) + focus([cx + 20 + 14 * s, hipY + 4]);
+    if (opt.focus === 'in') out += focus([cx - 6 - 12 * s, 104]) + focus([cx + 6 + 12 * s, 104]);
+    if (opt.focus === 'waist') out += focus([cx - 14, 78]) + focus([cx + 14, 78]);
+    out += pl([HL, LK, LF], INK) + pl([HR, RK, RF], INK);
+    // 上半身：tw = 轉身（-1～1），肩膀那條線變短、往一邊偏，看起來像轉過去
+    var sw = 18 * Math.cos(tw * 1.1), sx = cx + 8 * Math.sin(tw * 1.1);
+    var SL = [sx - sw, 56], SR = [sx + sw, 56], N = [sx, 54];
+    out += '<path d="M' + cx + ',' + hipY + ' L' + f1(sx) + ',58" stroke="' + INK + '" stroke-width="16" stroke-linecap="round"/>';
+    out += ln(SL, SR, INK, 6) + ci([cx + 3 * Math.sin(tw), 40], 8, INK) + ln([cx, 46], N, INK, 5);
+    if (opt.arms === 'pad') {
+      var pa = [sx - sw - 4, 66], pb = [sx + sw + 4, 66];
+      out += ln(pa, pb, GEAR, 7) + pl([SL, [SL[0] - 4, 66], [sx - 4, 68]], INK, 4) + pl([SR, [SR[0] + 4, 66], [sx + 4, 68]], INK, 4);
+    } else {
+      out += pl([SL, [SL[0] - 6, 76], [cx - 28, 92]], INK, 4) + pl([SR, [SR[0] + 6, 76], [cx + 28, 92]], INK, 4) +
+        ci([cx - 28, 92], 3, DB) + ci([cx + 28, 92], 3, DB);
+    }
+    return out;
+  }
+
+  M.abductor = {
+    name: '大腿外展機', area: '屁股側邊、大腿外側',
+    view: 'front', scene: function () { return ''; }, draw: function (p) { return frontSeat(p, { pad: 'out', focus: 'out' }); },
+    f: [{ s: 0 }, { s: 1 }],
+    lb: ['① 坐好，墊子靠在膝蓋外側，雙腿併攏', '② 膝蓋往外推開，停 1 秒再慢慢合起來'],
+    hold: 600,
+    how: ['調好起始角度，坐下背靠好，雙腳踩在踏板上，墊子貼在膝蓋外側。', '手握兩邊的把手。', '吐氣，用屁股側邊出力，把膝蓋往外推開。', '推到最開停 1 秒，再慢慢合回來，不要讓重量片碰在一起。'],
+    tips: ['身體坐穩靠著椅背，不要前後晃。', '上半身微微往前傾，屁股的感覺會更明顯。', '回來時要慢，大約數 2–3 秒。'],
+    bad: ['用甩的、腳一下打開一下砰回來。', '屁股離開座椅。']
+  };
+
+  M.adductor = {
+    name: '大腿內收機', area: '大腿內側',
+    view: 'front', scene: function () { return ''; }, draw: function (p) { return frontSeat(p, { pad: 'in', focus: 'in' }); },
+    f: [{ s: 1 }, { s: 0 }],
+    lb: ['① 坐好，墊子靠在膝蓋內側，雙腿打開', '② 膝蓋往內夾，停 1 秒再慢慢打開'],
+    hold: 600,
+    how: ['調好起始角度（打開到舒服、不會拉痛的寬度），坐下背靠好，墊子貼在膝蓋內側。', '手握兩邊的把手。', '吐氣，用大腿內側出力，把膝蓋往中間夾。', '夾到底停 1 秒，再慢慢打開回去。'],
+    tips: ['起始角度不要開太大，覺得大腿內側被拉痛就調小。', '回來時要慢，大約數 2–3 秒。'],
+    bad: ['開太大、一放手被重量拉開。', '身體往前彎去借力。']
+  };
+
+  M.rotary = {
+    name: '旋轉軀幹機', area: '側腰、肚子',
+    view: 'front', scene: function () { return ''; }, draw: function (p) { return frontSeat(p, { arms: 'pad', focus: 'waist' }); },
+    f: [{ tw: 0 }, { tw: 1 }],
+    move: 1300, hold: 400,
+    lb: ['① 坐好（或跪好），胸口靠在胸墊，手抱住把手', '② 用側腰慢慢把身體轉向一邊，再慢慢轉回來'],
+    how: ['選好要轉的方向，坐上機器，腿夾住下面的墊子固定下半身。', '胸口靠在胸墊上，雙手握住把手。', '吐氣，用側腰出力，慢慢把上半身轉向一邊，轉到舒服的角度就好。', '再慢慢轉回中間。做完一邊的次數，換方向再做。'],
+    tips: ['下半身固定，只有上半身轉。', '速度放慢，越慢越有效、也越安全。', '腰有舊傷的話，重量先放最輕，或跳過這台。'],
+    bad: ['用甩的、轉很快。', '轉太大角度、轉到腰不舒服。']
+  };
+
   // 名稱對照：計畫和 App 裡出現的動作名稱 → 圖解
   var RULES = [
+    [/後踢|Glute/i, 'glutekick'], [/捲曲|捲腹|Crunch/i, 'abcrunch'], [/旋轉軀幹|轉體|Rotary/i, 'rotary'],
+    [/外展|Abductor/i, 'abductor'], [/內收|Adductor/i, 'adductor'], [/胸推|推胸|Chest/i, 'chestpress'], [/啞鈴划船|單手划船/, 'dbrow'],
     [/側棒/, 'sideplank'], [/棒式/, 'plank'], [/死蟲/, 'deadbug'], [/貓牛/, 'catcow'],
     [/羅馬尼亞|硬舉/, 'rdl'], [/划船/, 'row'], [/臥推/, 'incline'], [/腿後勾/, 'legcurl'],
     [/臀推/, 'hipthrust'], [/腿推/, 'legpress'], [/下拉/, 'pulldown'], [/肩推/, 'shoulder'],
@@ -436,6 +560,7 @@
 
   // ── 畫面 ───────────────────────────────────────────
   function frameSvg(m, P) {
+    if (m.draw) return m.draw(P);
     var j = solve(P);
     return (m.focus ? m.focus(j) : '') + body(j) + (m.gear ? m.gear(j) : '');
   }
